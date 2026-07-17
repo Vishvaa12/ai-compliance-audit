@@ -1,0 +1,102 @@
+# Control catalog + standards crosswalk.
+#
+# `controls` is the master list of controls we can map an AI governance event
+# to, drawn from four standards. `evidence_kinds` names the kinds of machine-
+# collected evidence (produced by the mock connectors) that satisfy a control —
+# the Gap Analysis agent uses this to decide whether a control is covered.
+#
+# `mappings` decides which controls apply to a given event: a `baseline` set
+# that always applies, plus sets keyed by requested_action, risk_tier, and
+# data_classification. The Control Mapping agent unions these.
+
+controls:
+  - id: AIMS-6.2
+    standard: "ISO/IEC 42001"
+    title: "AI system impact & risk assessment"
+    description: >
+      A documented risk / impact assessment exists for the AI system and is
+      current for the change being requested.
+    evidence_kinds: [risk_assessment]
+
+  - id: AIMS-8.3
+    standard: "ISO/IEC 42001"
+    title: "AI system documentation (model card)"
+    description: >
+      System documentation / model card describing intended use, data, limits,
+      and performance is maintained.
+    evidence_kinds: [model_card]
+
+  - id: SOC2-CC8.1
+    standard: "SOC 2"
+    title: "Change management authorization"
+    description: >
+      Changes to production systems are authorized, tested, and approved before
+      deployment (change record + approval).
+    evidence_kinds: [change_record, approval]
+
+  - id: SOC2-CC6.1
+    standard: "SOC 2"
+    title: "Logical access controls"
+    description: >
+      Access to data and systems is restricted and formally approved.
+    evidence_kinds: [approval, data_classification]
+
+  - id: ISO27001-A.8.16
+    standard: "ISO/IEC 27001"
+    title: "Monitoring & logging"
+    description: >
+      System activity, build, and deployment logs are captured for monitoring
+      and audit.
+    evidence_kinds: [pipeline_log]
+
+  - id: ISO27001-A.5.12
+    standard: "ISO/IEC 27001"
+    title: "Classification of information"
+    description: >
+      Information handled by the system is classified and handled per its
+      classification.
+    evidence_kinds: [data_classification]
+
+  - id: NISTAI-MAP-1.1
+    standard: "NIST AI RMF"
+    title: "Context & intended purpose mapped"
+    description: >
+      The AI system's context, intended purpose, and assumptions are documented.
+    evidence_kinds: [model_card, risk_assessment]
+
+  - id: NISTAI-MEASURE-2.1
+    standard: "NIST AI RMF"
+    title: "AI system evaluated & tested"
+    description: >
+      The system is evaluated for performance and safety before release
+      (automated tests / evaluation runs).
+    evidence_kinds: [pipeline_log]
+
+  - id: NISTAI-GOVERN-1.1
+    standard: "NIST AI RMF"
+    title: "Governance & accountability"
+    description: >
+      Policies are in place and an accountable owner has approved the action.
+    evidence_kinds: [approval]
+
+mappings:
+  baseline:
+    - NISTAI-GOVERN-1.1
+    - SOC2-CC8.1
+    - ISO27001-A.8.16
+
+  by_action:
+    register_model: [AIMS-8.3, NISTAI-MAP-1.1]
+    deploy_model: [AIMS-8.3, AIMS-6.2, NISTAI-MEASURE-2.1]
+    promote_to_prod: [AIMS-8.3, AIMS-6.2, NISTAI-MEASURE-2.1, NISTAI-MAP-1.1]
+    retrain_model: [AIMS-6.2, NISTAI-MEASURE-2.1]
+    grant_data_access: [SOC2-CC6.1, ISO27001-A.5.12]
+    decommission: [SOC2-CC8.1]
+
+  by_risk_tier:
+    high: [AIMS-6.2]
+    critical: [AIMS-6.2, NISTAI-MEASURE-2.1]
+
+  by_data_classification:
+    confidential: [ISO27001-A.5.12]
+    restricted: [SOC2-CC6.1, ISO27001-A.5.12]

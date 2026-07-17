@@ -1,0 +1,11 @@
+{
+  "use_case": "Customer churn prediction",
+  "system": "churn-scoring-service",
+  "asset_id": "MODEL-2048",
+  "owner": "vishvaa.r@cognizant.com",
+  "environment": "prod",
+  "risk_tier": "high",
+  "data_classification": "restricted",
+  "requested_action": "promote_to_prod",
+  "description": "Promote v3 of the churn model to production."
+}

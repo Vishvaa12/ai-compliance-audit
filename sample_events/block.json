@@ -1,0 +1,11 @@
+{
+  "use_case": "Credit default risk scoring",
+  "system": "credit-risk-scorer",
+  "asset_id": "MODEL-9001",
+  "owner": "vishvaa.r@cognizant.com",
+  "environment": "staging",
+  "risk_tier": "high",
+  "data_classification": "restricted",
+  "requested_action": "deploy_model",
+  "description": "Attempt to deploy a high-risk credit model that has no model card on file."
+}

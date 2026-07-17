@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence Pack — {{ d.event.asset_id }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="site">
+    <h1>Auditor Evidence Pack</h1>
+    <p>Event #{{ d.event.id }} · {{ d.event.system }} · {{ d.event.asset_id }}</p>
+  </header>
+
+  <div class="wrap">
+    <p>
+      <a href="/">&larr; Dashboard</a>
+      &nbsp;·&nbsp;
+      <a href="/events/{{ d.event.id }}/pack?format=json">Download JSON export</a>
+    </p>
+
+    <div class="panel">
+      <h2>Decision</h2>
+      <p>
+        <span class="badge {{ d.decision.decision | replace(' ', '') }}">{{ d.decision.decision }}</span>
+        {% if d.decision.matched_rule_id %}
+          <span class="muted small">matched rule: {{ d.decision.matched_rule_id }}</span>
+        {% else %}
+          <span class="muted small">no rule matched (default)</span>
+        {% endif %}
+      </p>
+      <p>{{ d.decision.explanation }}</p>
+    </div>
+
+    <div class="panel">
+      <h2>Event</h2>
+      <table>
+        <tbody>
+          <tr><th>Use case</th><td>{{ d.event.use_case }}</td></tr>
+          <tr><th>System</th><td>{{ d.event.system }}</td></tr>
+          <tr><th>Asset ID</th><td>{{ d.event.asset_id }}</td></tr>
+          <tr><th>Owner</th><td>{{ d.event.owner }}</td></tr>
+          <tr><th>Environment</th><td>{{ d.event.environment }}</td></tr>
+          <tr><th>Risk tier</th><td>{{ d.event.risk_tier }}</td></tr>
+          <tr><th>Data classification</th><td>{{ d.event.data_classification }}</td></tr>
+          <tr><th>Requested action</th><td>{{ d.event.requested_action }}</td></tr>
+          <tr><th>Submitted</th><td>{{ d.event.submitted_at }}</td></tr>
+          {% if d.event.description %}<tr><th>Description</th><td>{{ d.event.description }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>Compliance scorecard</h2>
+      <div class="cards">
+        <div class="card"><div class="num">{{ d.scorecard.coverage_pct }}%</div><div class="lbl">Coverage</div></div>
+        <div class="card"><div class="num">{{ d.scorecard.controls_satisfied }}/{{ d.scorecard.controls_total }}</div><div class="lbl">Controls satisfied</div></div>
+        <div class="card"><div class="num">{{ d.scorecard.controls_gap }}</div><div class="lbl">Gaps</div></div>
+        <div class="card"><div class="num">{{ d.scorecard.evidence_count }}</div><div class="lbl">Evidence items</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Gap-analysis narrative</h2>
+      <div class="narrative">{{ d.narrative }}</div>
+    </div>
+
+    <div class="panel">
+      <h2>Traceability matrix</h2>
+      <table>
+        <thead>
+          <tr><th>Control</th><th>Standard</th><th>Title</th><th>Status</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          {% for row in d.traceability %}
+          <tr>
+            <td>{{ row.control_id }}</td>
+            <td>{{ row.standard }}</td>
+            <td>{{ row.title }}</td>
+            <td>
+              {% if row.status == 'satisfied' %}
+                <span class="status-satisfied">satisfied</span>
+              {% else %}
+                <span class="status-gap">gap ({{ row.severity }})</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.evidence %}
+                <ul class="tight small">
+                  {% for ev in row.evidence %}
+                    <li>[{{ ev.source }}] {{ ev.summary }}
+                      {% if ev.status != 'valid' %}<span class="sev-medium">({{ ev.status }})</span>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <span class="muted small">none</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if d.gaps %}
+    <div class="panel">
+      <h2>Gaps &amp; remediation</h2>
+      <table>
+        <thead><tr><th>Control</th><th>Severity</th><th>Description</th><th>Recommendation</th></tr></thead>
+        <tbody>
+          {% for g in d.gaps %}
+          <tr>
+            <td>{{ g.control_id }}</td>
+            <td class="sev-{{ g.severity }}">{{ g.severity }}</td>
+            <td>{{ g.description }}</td>
+            <td>{{ g.recommendation }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if d.attestations %}
+    <div class="panel">
+      <h2>Attestations</h2>
+      <table>
+        <thead><tr><th>Control</th><th>Owner</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for a in d.attestations %}
+          <tr>
+            <td>{{ a.control_id }}</td>
+            <td>{{ a.owner }}</td>
+            <td>
+              {% if a.status == 'confirmed' %}
+                <span class="status-satisfied">confirmed</span>
+                <div class="muted small">{{ a.rationale }}</div>
+              {% else %}
+                <span class="sev-medium">pending</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if a.status != 'confirmed' %}
+              <form class="actions" onsubmit="return confirmAttestation(event, {{ a.id }})">
+                <input type="text" name="rationale" placeholder="Owner rationale" required
+                       style="padding:6px;border:1px solid var(--line);border-radius:6px;width:220px">
+                <button type="submit">Confirm</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    async function confirmAttestation(e, id) {
+      e.preventDefault();
+      const rationale = e.target.rationale.value;
+      const res = await fetch(`/attestations/${id}/confirm`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({rationale}),
+      });
+      if (res.ok) { location.reload(); }
+      else { alert("Failed to confirm attestation."); }
+      return false;
+    }
+  </script>
+</body>
+</html>

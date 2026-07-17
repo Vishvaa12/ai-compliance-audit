@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Compliance &amp; Audit Management</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="site">
+    <h1>AI Compliance &amp; Audit Management</h1>
+    <p>Audit Evidence Agent — deterministic control decisions mapped to ISO/IEC 42001, SOC 2, ISO/IEC 27001 &amp; NIST AI RMF</p>
+  </header>
+
+  <div class="wrap">
+    <div>
+      {% if summary.llm_enabled %}
+        <span class="pill on">Claude narrative: ON</span>
+      {% else %}
+        <span class="pill off">Claude narrative: OFF (offline fallback)</span>
+      {% endif %}
+      {% if summary.integrity_intact %}
+        <span class="pill on">Audit log: intact</span>
+      {% else %}
+        <span class="pill bad">Audit log: INTEGRITY BREAK</span>
+      {% endif %}
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="num">{{ summary.total_events }}</div><div class="lbl">Events</div></div>
+      <div class="card"><div class="num">{{ summary.avg_coverage }}%</div><div class="lbl">Avg control coverage</div></div>
+      <div class="card"><div class="num">{{ summary.total_gaps }}</div><div class="lbl">Open gaps</div></div>
+      <div class="card">
+        <div class="num">
+          <span class="sev-high">{{ summary.counts.Block }}</span> /
+          <span style="color:var(--approval)">{{ summary.counts['Require Approval'] }}</span>
+        </div>
+        <div class="lbl">Blocked / Approval</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Submit a governance event</h2>
+      <p class="small muted">Use the interactive API to submit an event and run the pipeline:</p>
+      <a class="btnlink" href="/docs">Open API console (/docs)</a>
+      <a class="btnlink" href="/verify">Check audit-log integrity (/verify)</a>
+    </div>
+
+    <div class="panel">
+      <h2>Recent events</h2>
+      {% if events %}
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>System</th><th>Asset</th><th>Env</th><th>Risk</th>
+            <th>Action</th><th>Decision</th><th>Coverage</th><th>Pack</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in events %}
+          <tr>
+            <td>{{ e.id }}</td>
+            <td>{{ e.system }}</td>
+            <td>{{ e.asset_id }}</td>
+            <td>{{ e.environment }}</td>
+            <td>{{ e.risk_tier }}</td>
+            <td>{{ e.requested_action }}</td>
+            <td><span class="badge {{ e.decision | replace(' ', '') }}">{{ e.decision }}</span></td>
+            <td>{{ e.coverage_pct }}%</td>
+            <td><a href="/events/{{ e.id }}/pack">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No events yet. Submit one via <a href="/docs">/docs</a> using a sample from <code>sample_events/</code>.</p>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

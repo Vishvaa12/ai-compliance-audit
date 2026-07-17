@@ -1,0 +1,63 @@
+# Policy-as-code rules. Evaluated top-to-bottom; the FIRST rule whose
+# conditions all match decides the outcome. If none match, the default is Allow.
+#
+# Supported conditions inside `when` (all listed conditions must hold — AND):
+#   environment / risk_tier / data_classification / requested_action:
+#       a single value or a list of accepted values (matches if the event's
+#       field is one of them)
+#   missing_evidence_kind: <kind>
+#       matches when NO valid evidence of that kind was collected
+#   has_stale_evidence: true
+#       matches when any collected evidence is stale
+#
+# This file is the single source of truth for control decisions. Editing it
+# changes behavior with no code change — that is the "policy as code" property.
+
+default_decision: "Allow"
+
+rules:
+  - id: BLOCK-MISSING-MODEL-CARD
+    description: >
+      High/critical-risk model cannot be deployed or promoted without a current
+      model card (ISO 42001 AIMS-8.3 / NIST AI RMF MAP-1.1).
+    decision: "Block"
+    when:
+      risk_tier: [high, critical]
+      requested_action: [deploy_model, promote_to_prod]
+      missing_evidence_kind: model_card
+
+  - id: APPROVAL-PROD-SENSITIVE-DATA
+    description: >
+      Production changes to high/critical-risk systems handling confidential or
+      restricted data require accountable-owner approval.
+    decision: "Require Approval"
+    when:
+      environment: prod
+      risk_tier: [high, critical]
+      data_classification: [confidential, restricted]
+
+  - id: APPROVAL-PROD-HIGHRISK-DEPLOY
+    description: >
+      Deploying or promoting a high/critical-risk model to production requires
+      approval even for lower data-sensitivity.
+    decision: "Require Approval"
+    when:
+      environment: prod
+      risk_tier: [high, critical]
+      requested_action: [deploy_model, promote_to_prod]
+
+  - id: APPROVAL-GRANT-RESTRICTED-ACCESS
+    description: >
+      Granting access to restricted data requires explicit approval.
+    decision: "Require Approval"
+    when:
+      requested_action: grant_data_access
+      data_classification: restricted
+
+  - id: WARN-STALE-EVIDENCE
+    description: >
+      Evidence exists but is stale; allow with a warning so the owner refreshes
+      it.
+    decision: "Warn"
+    when:
+      has_stale_evidence: true

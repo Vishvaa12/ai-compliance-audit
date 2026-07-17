@@ -1,0 +1,11 @@
+{
+  "use_case": "Internal document search relevance ranking",
+  "system": "doc-search-ranker",
+  "asset_id": "MODEL-3001",
+  "owner": "vishvaa.r@cognizant.com",
+  "environment": "dev",
+  "risk_tier": "low",
+  "data_classification": "internal",
+  "requested_action": "register_model",
+  "description": "Register the first version of a low-risk internal ranker in dev."
+}
